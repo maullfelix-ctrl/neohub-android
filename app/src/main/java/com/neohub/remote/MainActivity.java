@@ -1,0 +1,191 @@
+package com.neohub.remote;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
+import android.graphics.Color;
+import android.graphics.drawable.Icon;
+import android.net.Uri;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.view.View;
+import android.view.WindowInsets;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import org.json.JSONObject;
+
+import java.util.Collections;
+
+/** The NeoHub remote (the same app NeonMo serves), plus the phone-only parts. */
+public class MainActivity extends Activity {
+    private WebView web;
+    private boolean checkedUpdate;
+
+    @Override
+    protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        if (Neo.address(this).isEmpty()) {
+            startActivity(new Intent(this, SetupActivity.class));
+            finish();
+            return;
+        }
+        getWindow().setStatusBarColor(Color.BLACK);
+        getWindow().setNavigationBarColor(Color.BLACK);
+        web = new WebView(this);
+        web.setBackgroundColor(Color.BLACK);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        web.addJavascriptInterface(new Bridge(), "NeoAndroid");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                if (Neo.base(MainActivity.this).equals(u.getScheme() + "://" + u.getAuthority())) return false;
+                startActivity(new Intent(Intent.ACTION_VIEW, u));        // other sites: the browser
+                return true;
+            }
+
+            @Override
+            public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError err) {
+                if (r.isForMainFrame()) {
+                    Intent i = new Intent(MainActivity.this, SetupActivity.class);
+                    i.putExtra("problem", "Couldn't reach NeonMo at " + Neo.address(MainActivity.this));
+                    startActivity(i);
+                    finish();
+                }
+            }
+
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                checkUpdate();
+            }
+        });
+        // keep the page clear of the status bar / gesture bar
+        web.setOnApplyWindowInsetsListener((v, insets) -> {
+            v.setPadding(0, insets.getSystemWindowInsetTop(), 0, insets.getSystemWindowInsetBottom());
+            return insets;
+        });
+        setContentView(web);
+        web.loadUrl(Neo.base(this) + "/");
+        addSetupShortcut();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web == null) {
+            super.onBackPressed();
+            return;
+        }
+        // the remote goes back to its main screen first; from there Back leaves
+        web.evaluateJavascript("window.neoBack ? window.neoBack() : false", r -> {
+            if (!"true".equals(r)) MainActivity.super.onBackPressed();
+        });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) web.evaluateJavascript("window.neoResume && window.neoResume()", null);
+    }
+
+    /** Long-press the app icon: NeoHub setup (another NeonMo address, notification access). */
+    private void addSetupShortcut() {
+        ShortcutManager sm = getSystemService(ShortcutManager.class);
+        if (sm == null) return;
+        try {
+            Intent i = new Intent(this, SetupActivity.class).setAction(Intent.ACTION_VIEW);
+            ShortcutInfo si = new ShortcutInfo.Builder(this, "setup")
+                    .setShortLabel("Setup")
+                    .setLongLabel("NeoHub setup")
+                    .setIcon(Icon.createWithResource(this, R.mipmap.ic_launcher))
+                    .setIntent(i).build();
+            sm.setDynamicShortcuts(Collections.singletonList(si));
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** NeonMo keeps the newest app from GitHub: offer it once per start. */
+    private void checkUpdate() {
+        if (checkedUpdate) return;
+        checkedUpdate = true;
+        new Thread(() -> {
+            try {
+                JSONObject r = Neo.get(this, "app", 5000);
+                int newest = r.optInt("version", 0);
+                if (newest > Neo.version(this) && newest != Neo.prefs(this).getInt("skipped", 0)) {
+                    runOnUiThread(() -> new AlertDialog.Builder(this)
+                            .setTitle("NeoHub update")
+                            .setMessage("A newer NeoHub app is ready (version " + newest + "). Install it?\n\n"
+                                    + "Your browser downloads it - then tap the download to install.")
+                            .setPositiveButton("Update", (d, w) -> startActivity(new Intent(Intent.ACTION_VIEW,
+                                    Uri.parse(Neo.base(this) + "/app/neohub.apk"))))
+                            .setNegativeButton("Later", (d, w) -> Neo.prefs(this).edit().putInt("skipped", newest).apply())
+                            .show());
+                }
+            } catch (Exception ignored) {
+            }
+        }, "neo-update").start();
+    }
+
+    /** What the remote's page can ask the phone for (window.NeoAndroid). */
+    private class Bridge {
+        @JavascriptInterface
+        public void saveKey(String key) {
+            Neo.setKey(MainActivity.this, key);
+        }
+
+        @JavascriptInterface
+        public void sendToTv() {
+            runOnUiThread(() -> {
+                if (!Handoff.send(MainActivity.this)) openAccess();
+            });
+        }
+
+        @JavascriptInterface
+        public boolean hasAccess() {
+            return Neo.hasAccess(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void openAccess() {
+            runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
+        }
+
+        @JavascriptInterface
+        public void openSetup() {
+            runOnUiThread(() -> startActivity(new Intent(MainActivity.this, SetupActivity.class)));
+        }
+
+        @JavascriptInterface
+        public void setBar(String color) {
+            runOnUiThread(() -> {
+                try {
+                    int c = Color.parseColor(color);
+                    getWindow().setStatusBarColor(c);
+                    getWindow().setNavigationBarColor(c);
+                    boolean light = Color.luminance(c) > 0.5f;
+                    View d = getWindow().getDecorView();
+                    int f = d.getSystemUiVisibility();
+                    f = light ? (f | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR)
+                              : (f & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+                    d.setSystemUiVisibility(f);
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public int version() {
+            return Neo.version(MainActivity.this);
+        }
+    }
+}

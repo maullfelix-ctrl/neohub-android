@@ -1,0 +1,41 @@
+plugins {
+    id 'com.android.application'
+}
+
+// GitHub's build number is the version: every build is newer than the last
+def buildNumber = (project.findProperty('buildNumber') ?: '1') as int
+
+android {
+    namespace 'com.neohub.remote'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.neohub.remote'
+        minSdk 28
+        targetSdk 34
+        versionCode buildNumber
+        versionName "1.${buildNumber}"
+    }
+
+    signingConfigs {
+        release {
+            // the same key every time, so each update installs over the last one
+            storeFile file(System.getenv('NEOHUB_KEYSTORE_FILE') ?: 'neohub.jks')
+            storePassword System.getenv('NEOHUB_KEY_PASSWORD')
+            keyAlias 'neohub'
+            keyPassword System.getenv('NEOHUB_KEY_PASSWORD')
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
