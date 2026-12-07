@@ -1,0 +1,55 @@
+name: Build the NeoHub app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: The signing key
+        env:
+          KEYSTORE: ${{ secrets.NEOHUB_KEYSTORE }}
+          PASS: ${{ secrets.NEOHUB_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$PASS" ]; then
+            echo "::error::Add the two secrets first: Settings > Secrets and variables > Actions > NEOHUB_KEYSTORE and NEOHUB_KEY_PASSWORD"
+            exit 1
+          fi
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/neohub.jks"
+          echo "NEOHUB_KEYSTORE_FILE=$RUNNER_TEMP/neohub.jks" >> "$GITHUB_ENV"
+
+      - name: Build
+        env:
+          NEOHUB_KEY_PASSWORD: ${{ secrets.NEOHUB_KEY_PASSWORD }}
+        run: gradle --no-daemon assembleRelease -PbuildNumber=${{ github.run_number }}
+
+      - name: Name it
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk neohub.apk
+          echo "${{ github.run_number }}" > neohub-version.txt
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: NeoHub app ${{ github.run_number }}
+          make_latest: true
+          files: |
+            neohub.apk
+            neohub-version.txt
