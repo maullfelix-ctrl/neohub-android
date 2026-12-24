@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/w_bg" android:padding="12dp"
+    android:orientation="horizontal" android:gravity="center_vertical">
+    <FrameLayout android:layout_width="140dp" android:layout_height="140dp" android:background="@drawable/w_circle">
+            <ImageButton android:id="@+id/up" android:layout_width="52dp" android:layout_height="42dp" android:layout_gravity="top|center_horizontal"
+                android:background="@null" android:src="@drawable/ic_up" android:tint="@color/nh_onv" android:scaleType="fitCenter" android:padding="6dp" android:contentDescription="up" />
+            <ImageButton android:id="@+id/down" android:layout_width="52dp" android:layout_height="42dp" android:layout_gravity="bottom|center_horizontal"
+                android:background="@null" android:src="@drawable/ic_down" android:tint="@color/nh_onv" android:scaleType="fitCenter" android:padding="6dp" android:contentDescription="down" />
+            <ImageButton android:id="@+id/left" android:layout_width="42dp" android:layout_height="52dp" android:layout_gravity="start|center_vertical"
+                android:background="@null" android:src="@drawable/ic_left" android:tint="@color/nh_onv" android:scaleType="fitCenter" android:padding="6dp" android:contentDescription="left" />
+            <ImageButton android:id="@+id/right" android:layout_width="42dp" android:layout_height="52dp" android:layout_gravity="end|center_vertical"
+                android:background="@null" android:src="@drawable/ic_right" android:tint="@color/nh_onv" android:scaleType="fitCenter" android:padding="6dp" android:contentDescription="right" />
+            <TextView android:id="@+id/ok" android:layout_width="53dp" android:layout_height="53dp" android:layout_gravity="center"
+                android:background="@drawable/w_ok" android:gravity="center" android:text="OK" android:textSize="15sp"
+                android:fontFamily="sans-serif-medium" android:textColor="@color/nh_onpri" />
+        </FrameLayout>
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginStart="10dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"><TextView android:id="@+id/back" android:layout_width="0dp" android:layout_weight="1" android:layout_height="42dp"
+                android:background="@drawable/w_pill" android:gravity="center" android:text="Back" android:textSize="14sp"
+                android:fontFamily="sans-serif-medium" android:textColor="@color/nh_on" android:layout_margin="3dp" /><TextView android:id="@+id/home" android:layout_width="0dp" android:layout_weight="1" android:layout_height="42dp"
+                android:background="@drawable/w_pill" android:gravity="center" android:text="Home" android:textSize="14sp"
+                android:fontFamily="sans-serif-medium" android:textColor="@color/nh_on" android:layout_margin="3dp" /></LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"><TextView android:id="@+id/voldown" android:layout_width="0dp" android:layout_weight="1" android:layout_height="42dp"
+                android:background="@drawable/w_pill" android:gravity="center" android:text="− Vol" android:textSize="14sp"
+                android:fontFamily="sans-serif-medium" android:textColor="@color/nh_on" android:layout_margin="3dp" /><TextView android:id="@+id/volup" android:layout_width="0dp" android:layout_weight="1" android:layout_height="42dp"
+                android:background="@drawable/w_pill" android:gravity="center" android:text="Vol +" android:textSize="14sp"
+                android:fontFamily="sans-serif-medium" android:textColor="@color/nh_on" android:layout_margin="3dp" /></LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"><TextView android:id="@+id/guide" android:layout_width="0dp" android:layout_weight="1" android:layout_height="42dp"
+                android:background="@drawable/w_pill" android:gravity="center" android:text="Guide" android:textSize="14sp"
+                android:fontFamily="sans-serif-medium" android:textColor="@color/nh_on" android:layout_margin="3dp" /><TextView android:id="@+id/power" android:layout_width="0dp" android:layout_weight="1" android:layout_height="42dp"
+                android:background="@drawable/w_pc" android:gravity="center" android:text="TV power" android:textSize="14sp"
+                android:fontFamily="sans-serif-medium" android:textColor="@color/nh_onpc" android:layout_margin="3dp" /></LinearLayout>
+    </LinearLayout>
+</LinearLayout>

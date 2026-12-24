@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget colors: your phone's own (Material You) on Android 12+ -->
+<resources>
+    <color name="nh_bg">#FF1D2024</color>
+    <color name="nh_pill">#FF32353A</color>
+    <color name="nh_on">#FFE1E2E6</color>
+    <color name="nh_onv">#FFC1C7CE</color>
+    <color name="nh_pri">#FF8FCDF6</color>
+    <color name="nh_onpri">#FF003349</color>
+    <color name="nh_pc">#FF1F4D69</color>
+    <color name="nh_onpc">#FFC8E6FF</color>
+    <color name="nh_track">#FF44474C</color>
+</resources>

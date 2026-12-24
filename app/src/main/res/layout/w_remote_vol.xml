@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/w_bg" android:padding="12dp"
+    android:orientation="horizontal" android:gravity="center_vertical">
+    <ImageButton android:id="@+id/voldown" android:layout_width="44dp" android:layout_height="44dp"
+            android:background="@drawable/w_pill" android:src="@drawable/ic_vol_down" android:tint="@color/nh_on"
+            android:padding="10dp" android:scaleType="fitCenter" android:contentDescription="voldown" /><LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="TV" android:textSize="12sp" android:textColor="@color/nh_onv" />
+        <TextView android:id="@+id/vol" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="17sp" android:fontFamily="sans-serif-medium" android:textColor="@color/nh_on" />
+    </LinearLayout><ImageButton android:id="@+id/volup" android:layout_width="44dp" android:layout_height="44dp"
+            android:background="@drawable/w_pill" android:src="@drawable/ic_vol_up" android:tint="@color/nh_on"
+            android:padding="10dp" android:scaleType="fitCenter" android:contentDescription="volup" />
+</LinearLayout>

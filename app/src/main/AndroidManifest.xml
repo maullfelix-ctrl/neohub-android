@@ -3,6 +3,12 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- music on this phone in the background, and media controls in the notification bar -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- NeonMo is reached at a plain http:// address on your own Wi-Fi -->
     <application
@@ -29,11 +35,11 @@
             android:exported="false"
             android:label="NeoHub setup" />
 
-        <!-- Share > NeoHub: links go to the TV -->
+        <!-- Share > NeoHub: "Play on TV" (now) and "Up next" (lined up) -->
         <activity
             android:name=".ShareActivity"
             android:exported="true"
-            android:label="Play on the TV"
+            android:label="Play on TV"
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
@@ -43,6 +49,55 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <activity-alias
+            android:name=".ShareQueue"
+            android:targetActivity=".ShareActivity"
+            android:exported="true"
+            android:label="Up next">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- "+ Copied link" on the Up next widget (opens for a blink: Android only shares the clipboard then) -->
+        <activity
+            android:name=".ClipActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- music on this phone, and the TV's controls, in the notification bar -->
+        <service
+            android:name=".PlayerService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <!-- home screen widgets -->
+        <receiver android:name=".WidgetActions" android:exported="false" />
+        <receiver android:name=".Widgets$Music" android:exported="false" android:label="Music controls">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_info_music" />
+        </receiver>
+        <receiver android:name=".Widgets$Now" android:exported="false" android:label="Now playing">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_info_now" />
+        </receiver>
+        <receiver android:name=".Widgets$Remote" android:exported="false" android:label="Remote">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_info_remote" />
+        </receiver>
+        <receiver android:name=".Widgets$UpNext" android:exported="false" android:label="Up next">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_info_upnext" />
+        </receiver>
+        <receiver android:name=".Widgets$Apps" android:exported="false" android:label="TV apps">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_info_apps" />
+        </receiver>
 
         <!-- Notification access: lets NeoHub see (and pause) what other apps are playing -->
         <service

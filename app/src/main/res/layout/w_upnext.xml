@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/w_bg" android:padding="12dp"
+    android:orientation="vertical" android:gravity="top">
+    <TextView android:id="@+id/where" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textSize="12sp" android:textColor="@color/nh_onv" android:maxLines="1" />
+    <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp"
+        android:textSize="14sp" android:fontFamily="sans-serif-medium" android:textColor="@color/nh_on" android:maxLines="2" android:ellipsize="end" />
+    <TextView android:id="@+id/sub" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textSize="12.5sp" android:textColor="@color/nh_onv" android:maxLines="1" android:ellipsize="end" />
+    <FrameLayout android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
+    <TextView android:id="@+id/paste" android:layout_width="match_parent" android:layout_height="40dp"
+        android:background="@drawable/w_pc" android:gravity="center" android:text="+ Copied link" android:textSize="14sp"
+        android:fontFamily="sans-serif-medium" android:textColor="@color/nh_onpc" />
+    <LinearLayout android:id="@+id/row" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp">
+        <TextView android:id="@+id/pause" android:layout_width="0dp" android:layout_weight="1" android:layout_height="36dp"
+                android:background="@drawable/w_pill" android:gravity="center" android:text="Pause" android:textSize="14sp"
+                android:fontFamily="sans-serif-medium" android:textColor="@color/nh_on" android:layout_margin="3dp" /><TextView android:id="@+id/next" android:layout_width="0dp" android:layout_weight="1" android:layout_height="36dp"
+                android:background="@drawable/w_pill" android:gravity="center" android:text="Next" android:textSize="14sp"
+                android:fontFamily="sans-serif-medium" android:textColor="@color/nh_on" android:layout_margin="3dp" />
+    </LinearLayout>
+</LinearLayout>

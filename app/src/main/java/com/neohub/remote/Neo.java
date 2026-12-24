@@ -161,6 +161,50 @@ final class Neo {
         return null;
     }
 
+    /** A song or cover from NeonMo with this phone's key on it (Mo checks it): "" when there's no path. */
+    static String raw(Context c, String path) {
+        if (path == null || path.isEmpty()) return "";
+        if (path.startsWith("http")) return path;
+        try {
+            return base(c) + path + (path.contains("?") ? "&" : "?") + "k=" + java.net.URLEncoder.encode(key(c), "UTF-8");
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** A picture from NeonMo (a cover), at most `size` px on its long side; null if it doesn't come. */
+    static android.graphics.Bitmap bitmap(String url, int size) {
+        if (url == null || url.isEmpty()) return null;
+        try {
+            HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
+            h.setConnectTimeout(4000);
+            h.setReadTimeout(8000);
+            if (h.getResponseCode() != 200) return null;
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            try (InputStream in = h.getInputStream()) {
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            }
+            byte[] b = out.toByteArray();
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            android.graphics.BitmapFactory.decodeByteArray(b, 0, b.length, o);
+            int sample = 1;
+            while (Math.max(o.outWidth, o.outHeight) / (sample * 2) >= size) sample *= 2;
+            o = new android.graphics.BitmapFactory.Options();
+            o.inSampleSize = sample;
+            return android.graphics.BitmapFactory.decodeByteArray(b, 0, b.length, o);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** NeonMo answered (paired and set up): for things that should quietly do nothing otherwise. */
+    static boolean ready(Context c) {
+        return !address(c).isEmpty() && !key(c).isEmpty();
+    }
+
     // ------------------------------------------------------------ small things
     /** Notification access: how Android lets NeoHub see (and pause) what other apps play. */
     static boolean hasAccess(Context c) {

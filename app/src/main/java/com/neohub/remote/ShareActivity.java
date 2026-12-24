@@ -5,9 +5,11 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 
-import org.json.JSONObject;
-
-/** Share > NeoHub: the link goes to the TV (Octave song, YouTube, a video page, any page). */
+/**
+ * Share > NeoHub. Two choices in Android's Share menu:
+ *   "Play on TV"  the link plays on the TV now (YouTube, a video page, music, any page)
+ *   "Up next"     it's lined up after what's playing (the ShareQueue alias in the manifest)
+ */
 public class ShareActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
@@ -18,8 +20,10 @@ public class ShareActivity extends Activity {
             Uri u = in.getData();
             text = u == null ? "" : u.toString();
         }
+        String subject = in.getStringExtra(Intent.EXTRA_SUBJECT);
+        boolean queue = in.getComponent() != null && in.getComponent().getClassName().endsWith("ShareQueue");
         finish();                                    // no screen: the TV is the screen
-        if (Neo.address(this).isEmpty() || Neo.key(this).isEmpty()) {
+        if (!Neo.ready(this)) {
             Neo.toast(this, "Open NeoHub once and pair it with the TV first");
             return;
         }
@@ -27,18 +31,15 @@ public class ShareActivity extends Activity {
             Neo.toast(this, "There's no link in what you shared");
             return;
         }
-        final String shared = text;
-        final android.content.Context app = getApplicationContext();
-        Neo.toast(this, "Sending it to the TV…");
-        new Thread(() -> {
-            try {
-                JSONObject body = new JSONObject();
-                body.put("url", shared);
-                JSONObject r = Neo.post(app, "cast", body, 80000);
-                Neo.toast(app, (r.optBoolean("ok") ? "On the TV: " : "Couldn't: ") + r.optString("message", ""));
-            } catch (Exception e) {
-                Neo.toast(app, "Couldn't reach NeonMo: " + e.getMessage());
+        if (queue) {
+            String link = Share.link(text);
+            if (link.isEmpty()) {
+                Neo.toast(this, "There's no link in what you shared");
+                return;
             }
-        }, "neo-share").start();
+            Share.queue(getApplicationContext(), link, subject);
+        } else {
+            Share.play(getApplicationContext(), text);
+        }
     }
 }

@@ -77,6 +77,27 @@ public class MainActivity extends Activity {
         setContentView(web);
         web.loadUrl(Neo.base(this) + "/");
         addSetupShortcut();
+        // the app's own music player tells the page what it's doing
+        PlayerService.listener = st -> runOnUiThread(() -> {
+            if (web != null) web.evaluateJavascript("window.neoPhonePlayer && window.neoPhonePlayer(" + st + ")", null);
+        });
+        askNotifications();
+    }
+
+    /** Android 13+: music and TV controls in the notification bar need this, once. */
+    private void askNotifications() {
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED
+                && !Neo.prefs(this).getBoolean("askedNotif", false)) {
+            Neo.prefs(this).edit().putBoolean("askedNotif", true).apply();
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        PlayerService.listener = null;
+        super.onDestroy();
     }
 
     @Override
@@ -95,6 +116,15 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (web != null) web.evaluateJavascript("window.neoResume && window.neoResume()", null);
+        // look at the TV while NeoHub is open (and a while after): its controls go in the notification bar
+        PlayerService.send(this, PlayerService.ACT_WATCH, null, 0, null);
+        Widgets.soon(this);
+    }
+
+    @Override
+    protected void onPause() {
+        Widgets.soon(this);
+        super.onPause();
     }
 
     /** Long-press the app icon: NeoHub setup (another NeonMo address, notification access). */
@@ -186,6 +216,27 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public int version() {
             return Neo.version(MainActivity.this);
+        }
+
+        // ---- music on this phone: the app plays it (keeps going in the background, notification controls)
+        @JavascriptInterface
+        public void phonePlay(String json) {
+            PlayerService.send(MainActivity.this, PlayerService.ACT_PLAY, null, 0, json);
+        }
+
+        /** play pause toggle next prev seek(n s) index(n) stop */
+        @JavascriptInterface
+        public void phoneCmd(String cmd, double n) {
+            runOnUiThread(() -> {
+                PlayerService p = PlayerService.self;
+                if (p != null) p.cmd(cmd, n);
+                else PlayerService.send(MainActivity.this, PlayerService.ACT_CMD, cmd, n, null);
+            });
+        }
+
+        @JavascriptInterface
+        public String phoneState() {
+            return PlayerService.phoneState().toString();
         }
     }
 }

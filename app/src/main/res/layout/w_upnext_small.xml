@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/w_bg" android:padding="12dp"
+    android:orientation="vertical" android:gravity="center">
+    <TextView android:id="@+id/where" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textSize="12sp" android:textColor="@color/nh_onv" android:maxLines="1" />
+    <TextView android:id="@+id/paste" android:layout_width="match_parent" android:layout_height="38dp" android:layout_marginTop="6dp"
+        android:background="@drawable/w_pc" android:gravity="center" android:text="+ Copied link" android:textSize="14sp"
+        android:fontFamily="sans-serif-medium" android:textColor="@color/nh_onpc" />
+</LinearLayout>

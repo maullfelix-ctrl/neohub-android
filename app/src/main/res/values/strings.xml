@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_info_music_desc">Music controls: what\'s playing on the TV or this phone, in one row</string>
+    <string name="w_info_now_desc">Now playing: cover, song or video, and its controls</string>
+    <string name="w_info_remote_desc">Remote: D-pad, OK, Back, Home and TV power; drag it bigger for volume and Guide</string>
+    <string name="w_info_upnext_desc">Up next: what\'s lined up for the TV, and add a copied link</string>
+    <string name="w_info_apps_desc">TV apps: open them on the TV</string>
+</resources>
