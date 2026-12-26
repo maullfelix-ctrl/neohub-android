@@ -57,10 +57,21 @@ public class MainActivity extends Activity {
             @Override
             public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError err) {
                 if (r.isForMainFrame()) {
-                    Intent i = new Intent(MainActivity.this, SetupActivity.class);
-                    i.putExtra("problem", "Couldn't reach NeonMo at " + Neo.address(MainActivity.this));
-                    startActivity(i);
-                    finish();
+                    // NeonMo isn't at that address: its other ones (home Wi-Fi, Tailscale) before Setup
+                    String was = Neo.address(MainActivity.this);
+                    new Thread(() -> {
+                        String now = Neo.reach(MainActivity.this);
+                        runOnUiThread(() -> {
+                            if (!now.isEmpty() && !now.equals(was)) {
+                                web.loadUrl(Neo.base(MainActivity.this) + "/");
+                                return;
+                            }
+                            Intent i = new Intent(MainActivity.this, SetupActivity.class);
+                            i.putExtra("problem", "Couldn't reach NeonMo at " + was);
+                            startActivity(i);
+                            finish();
+                        });
+                    }, "neo-reach").start();
                 }
             }
 
@@ -75,7 +86,11 @@ public class MainActivity extends Activity {
             return insets;
         });
         setContentView(web);
-        web.loadUrl(Neo.base(this) + "/");
+        // at home or away (Tailscale): the address that answers now, then the remote
+        new Thread(() -> {
+            if (!Neo.hello(Neo.address(this), 1200)) Neo.reach(this);
+            runOnUiThread(() -> web.loadUrl(Neo.base(this) + "/"));
+        }, "neo-start").start();
         addSetupShortcut();
         // the app's own music player tells the page what it's doing
         PlayerService.listener = st -> runOnUiThread(() -> {
@@ -148,6 +163,7 @@ public class MainActivity extends Activity {
         if (checkedUpdate) return;
         checkedUpdate = true;
         new Thread(() -> {
+            Neo.learn(this);                                  // NeonMo's addresses, for away from home
             try {
                 JSONObject r = Neo.get(this, "app", 5000);
                 int newest = r.optInt("version", 0);
@@ -171,6 +187,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void saveKey(String key) {
             Neo.setKey(MainActivity.this, key);
+        }
+
+        /** The key this phone was paired with (the page at a new address - Tailscale - starts without it). */
+        @JavascriptInterface
+        public String key() {
+            return Neo.key(MainActivity.this);
         }
 
         @JavascriptInterface

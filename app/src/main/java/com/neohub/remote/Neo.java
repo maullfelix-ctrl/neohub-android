@@ -70,7 +70,23 @@ final class Neo {
         return call(c, "POST", path, body, timeoutMs);
     }
 
+    private static long reachedAt;
+
     private static JSONObject call(Context c, String method, String path, JSONObject body, int timeoutMs)
+            throws Exception {
+        try {
+            return call1(c, method, path, body, timeoutMs);
+        } catch (java.io.IOException e) {
+            // NeonMo didn't answer at its address: maybe the phone left home (Tailscale) or came back
+            if (System.currentTimeMillis() - reachedAt < 30_000) throw e;
+            String before = address(c);
+            String now = reach(c);
+            if (now.isEmpty() || now.equals(before)) throw e;
+            return call1(c, method, path, body, timeoutMs);
+        }
+    }
+
+    private static JSONObject call1(Context c, String method, String path, JSONObject body, int timeoutMs)
             throws Exception {
         String base = base(c);
         if (base.isEmpty()) throw new Exception("NeoHub isn't set up on this phone yet");
@@ -106,17 +122,83 @@ final class Neo {
 
     /** True when http://addr/api/hello answers as NeoHub. */
     static boolean hello(String addr, int timeoutMs) {
+        return helloHost(addr, timeoutMs) != null;
+    }
+
+    /** NeonMo's own name (its hostname) when http://addr/api/hello answers as NeoHub, else null. */
+    static String helloHost(String addr, int timeoutMs) {
         try {
             HttpURLConnection h = (HttpURLConnection) new URL("http://" + addr + "/api/hello").openConnection();
             h.setConnectTimeout(timeoutMs);
             h.setReadTimeout(timeoutMs);
-            if (h.getResponseCode() != 200) return false;
+            if (h.getResponseCode() != 200) return null;
             JSONObject j = new JSONObject(read(h.getInputStream()));
             h.disconnect();
-            return j.optBoolean("neohub", false);
+            return j.optBoolean("neohub", false) ? j.optString("host", "neonmo") : null;
         } catch (Exception e) {
-            return false;
+            return null;
         }
+    }
+
+    // ------------------------------------------------------------ home Wi-Fi or Tailscale
+    /** The NeonMo this phone is paired with (its hostname): the same one at another address keeps its key. */
+    static String moHost(Context c) {
+        return prefs(c).getString("moHost", "");
+    }
+
+    static void setMoHost(Context c, String h) {
+        prefs(c).edit().putString("moHost", h == null ? "" : h).apply();
+    }
+
+    /** Every address NeonMo told us it answers at (home Wi-Fi first, then Tailscale), from /api/where. */
+    static List<String> alternates(Context c) {
+        List<String> out = new ArrayList<>();
+        try {
+            org.json.JSONArray a = new org.json.JSONArray(prefs(c).getString("alts", "[]"));
+            for (int i = 0; i < a.length(); i++) out.add(a.getString(i));
+        } catch (Exception ignored) {
+        }
+        return out;
+    }
+
+    /** Ask NeonMo for its addresses and keep them (call it off the main thread, once connected). */
+    static void learn(Context c) {
+        try {
+            JSONObject w = get(c, "where", 6000);
+            org.json.JSONArray a = w.optJSONArray("addresses");
+            if (a != null && a.length() > 0) prefs(c).edit().putString("alts", a.toString()).apply();
+            String host = helloHost(address(c), 3000);
+            if (host != null) setMoHost(c, host);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static boolean homeAddress(String a) {
+        return a.startsWith("192.168.") || a.startsWith("10.") || a.matches("^172\\.(1[6-9]|2\\d|3[01])\\..*")
+                || a.contains(".local");
+    }
+
+    /**
+     * The address NeonMo answers at right now: its home Wi-Fi ones first (quick), then Tailscale, and
+     * the app switches to it (keeping its key: same NeonMo). "" if none answers. Off the main thread.
+     */
+    static String reach(Context c) {
+        reachedAt = System.currentTimeMillis();
+        List<String> order = new ArrayList<>();
+        String saved = address(c);
+        List<String> all = new ArrayList<>(alternates(c));
+        if (!saved.isEmpty() && !all.contains(saved)) all.add(0, saved);
+        for (String a : all) if (homeAddress(a)) order.add(a);        // home Wi-Fi first
+        for (String a : all) if (!homeAddress(a)) order.add(a);       // then Tailscale
+        String mine = moHost(c);
+        for (String a : order) {
+            String host = helloHost(a, homeAddress(a) ? 900 : 3000);
+            if (host != null && (mine.isEmpty() || mine.equals(host))) {
+                if (!a.equals(saved)) setAddress(c, a);
+                return a;
+            }
+        }
+        return "";
     }
 
     // ------------------------------------------------------------ finding NeonMo on the Wi-Fi
@@ -124,6 +206,8 @@ final class Neo {
     static String find(Context c) {
         String saved = address(c);
         if (!saved.isEmpty() && hello(saved, 1500)) return saved;
+        String known = reach(c);                                          // home Wi-Fi or Tailscale
+        if (!known.isEmpty()) return known;
         if (hello("neonmo.local:" + PORT, 1500)) return "neonmo.local:" + PORT;
         String prefix = lanPrefix(c);
         if (prefix == null) return "";

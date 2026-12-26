@@ -38,7 +38,7 @@ public class SetupActivity extends Activity {
         title.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         title.setLetterSpacing(0.12f);
         col.addView(title);
-        col.addView(text("Your phone needs to be on the same Wi-Fi as NeonMo.", 15, GREY), lp(dp(8)));
+        col.addView(text("Your phone needs to be on the same Wi-Fi as NeonMo, or on Tailscale away from home.", 15, GREY), lp(dp(8)));
 
         status = text(getIntent().getStringExtra("problem") == null ? "" : getIntent().getStringExtra("problem"), 15,
                 Color.parseColor("#FF8A00"));
@@ -49,7 +49,7 @@ public class SetupActivity extends Activity {
         address.setSingleLine(true);
         address.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         address.setTextColor(Color.WHITE);
-        address.setHint("192.168.1.209:8780");
+        address.setHint("192.168.1.224:8780 or neonmo (Tailscale)");
         address.setHintTextColor(Color.parseColor("#4A6A3A"));
         address.setText(Neo.address(this));
         col.addView(address, lp(dp(4)));
@@ -90,8 +90,8 @@ public class SetupActivity extends Activity {
             runOnUiThread(() -> {
                 if (hit.isEmpty()) {
                     status.setTextColor(Color.parseColor("#FF8A00"));
-                    status.setText("Couldn't find NeonMo. Same Wi-Fi? You can type its address "
-                            + "(on the TV: Settings > Network & devices > Phones).");
+                    status.setText("Couldn't find NeonMo. Same Wi-Fi, or Tailscale on? You can type its address "
+                            + "(on the TV: Settings > Network & devices > Phones), or its Tailscale name.");
                 } else {
                     address.setText(hit);
                     connect(hit);
@@ -107,14 +107,18 @@ public class SetupActivity extends Activity {
         status.setTextColor(GREY);
         status.setText("Checking " + addr + "…");
         new Thread(() -> {
-            boolean ok = Neo.hello(addr, 3000);
+            String host = Neo.helloHost(addr, 4000);
             runOnUiThread(() -> {
-                if (!ok) {
+                if (host == null) {
                     status.setTextColor(Color.parseColor("#FF8A00"));
                     status.setText("No NeoHub at " + addr);
                     return;
                 }
-                if (!addr.equals(Neo.address(this))) Neo.setKey(this, "");      // another NeonMo: pair again
+                // the same NeonMo at another address (home Wi-Fi or Tailscale) keeps its pairing
+                String mine = Neo.moHost(this);
+                boolean same = !mine.isEmpty() ? mine.equals(host) : addr.equals(Neo.address(this));
+                if (!same) Neo.setKey(this, "");                                   // another NeonMo: pair again
+                Neo.setMoHost(this, host);
                 Neo.setAddress(this, addr);
                 startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP
                         | Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
