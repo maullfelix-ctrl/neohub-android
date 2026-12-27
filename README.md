@@ -16,6 +16,9 @@ The NeoHub remote on your phone, plus what only an installed app can do:
   row), Now playing, Remote, Up next (with + Copied link, Pause / Resume, Next) and TV apps.
 - **Send to TV**: what's playing on the phone (any app) moves to the TV at the same spot, and stops
   on the phone. From the app, or the **Send to TV** tile in the pull-down quick settings.
+- **Icon**: icon A, the glitch N (with a one-color version Android tints when themed icons are on).
+  While the phone page's look is JaCenta, the home-screen icon is the mauve JaCenta one; it changes
+  when you leave the app (some home screens drop it once then: drag NeoHub back from the app list).
 - **At home or away**: NeonMo tells the app every address it answers at (home Wi-Fi, and Tailscale's
   100.x address and MagicDNS name). The app tries the home ones first, then Tailscale, and stays paired.
 - **Updates**: NeonMo keeps the newest app from this page's Releases and offers it to the phone.

@@ -35,6 +35,26 @@ final class Neo {
 
     private Neo() {}
 
+    /** The home-screen icon follows this phone's look: icon A, or the JaCenta one. Only changes what's
+     *  needed (some home screens briefly drop the icon when it changes). */
+    static boolean applyIcon(Context c, boolean jacenta) {
+        String want = jacenta ? "jacenta" : "neon";
+        if (want.equals(prefs(c).getString("iconLook", "neon"))) return false;
+        try {
+            android.content.pm.PackageManager pm = c.getPackageManager();
+            ComponentName on = new ComponentName(c, "com.neohub.remote." + (jacenta ? "LaunchJc" : "LaunchNeon"));
+            ComponentName off = new ComponentName(c, "com.neohub.remote." + (jacenta ? "LaunchNeon" : "LaunchJc"));
+            pm.setComponentEnabledSetting(on, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                    android.content.pm.PackageManager.DONT_KILL_APP);
+            pm.setComponentEnabledSetting(off, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    android.content.pm.PackageManager.DONT_KILL_APP);
+            prefs(c).edit().putString("iconLook", want).apply();
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     static SharedPreferences prefs(Context c) {
         return c.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }

@@ -25,6 +25,8 @@ import java.util.Collections;
 
 /** The NeoHub remote (the same app NeonMo serves), plus the phone-only parts. */
 public class MainActivity extends Activity {
+    private volatile Boolean lookJc;   // the look the page is in (null until it says)
+
     private WebView web;
     private boolean checkedUpdate;
 
@@ -142,6 +144,13 @@ public class MainActivity extends Activity {
         super.onPause();
     }
 
+    /** Leaving NeoHub: the home-screen icon catches up with the look (changed here, not while it's in use). */
+    @Override
+    protected void onStop() {
+        if (lookJc != null && Neo.applyIcon(this, lookJc)) addSetupShortcut();
+        super.onStop();
+    }
+
     /** Long-press the app icon: NeoHub setup (another NeonMo address, notification access). */
     private void addSetupShortcut() {
         ShortcutManager sm = getSystemService(ShortcutManager.class);
@@ -222,6 +231,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 try {
                     int c = Color.parseColor(color);
+                    lookJc = c == Color.parseColor("#E9C3D8");   // the page's JaCenta colour = the JaCenta look
                     getWindow().setStatusBarColor(c);
                     getWindow().setNavigationBarColor(c);
                     boolean light = Color.luminance(c) > 0.5f;

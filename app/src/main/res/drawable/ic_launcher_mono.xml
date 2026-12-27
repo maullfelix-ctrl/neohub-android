@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icon A in one color, for Android's themed icons (frame and N, no glitch). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FF000000" android:strokeWidth="3" android:fillColor="#00000000"
+        android:pathData="M36,30H72L78,36V72L72,78H36L30,72V36Z" />
+    <path android:fillColor="#FF000000" android:pathData="M39,39h5.4v5.4h-5.4zM39,45h5.4v5.4h-5.4zM39,51h5.4v5.4h-5.4zM39,57h5.4v5.4h-5.4zM39,63h5.4v5.4h-5.4zM45,45h5.4v5.4h-5.4zM51,51h5.4v5.4h-5.4zM57,57h5.4v5.4h-5.4zM63,39h5.4v5.4h-5.4zM63,45h5.4v5.4h-5.4zM63,51h5.4v5.4h-5.4zM63,57h5.4v5.4h-5.4zM63,63h5.4v5.4h-5.4z" />
+</vector>
